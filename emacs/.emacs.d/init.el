@@ -70,11 +70,22 @@
   (make-directory dir t)
   (setq auto-save-file-name-transforms `((".*" ,dir t))))
 
-(defun my/recenter-after (&rest _)
-  "Center the screen on the cursor, like zz."
+;; C-v / M-v move the cursor half a window and center it, like vim's C-d/C-u + zz.
+;; Remapped, so PageDown/PageUp get the same behavior.
+(defun my/page-down ()
+  "Move the cursor down half a window, then center the screen on it."
+  (interactive "^")
+  (line-move (/ (window-body-height) 2) t)
   (recenter))
-(advice-add 'scroll-up-command   :after #'my/recenter-after)
-(advice-add 'scroll-down-command :after #'my/recenter-after)
+
+(defun my/page-up ()
+  "Move the cursor up half a window, then center the screen on it."
+  (interactive "^")
+  (line-move (- (/ (window-body-height) 2)) t)
+  (recenter))
+
+(keymap-global-set "<remap> <scroll-up-command>"   #'my/page-down)
+(keymap-global-set "<remap> <scroll-down-command>" #'my/page-up)
 
 ;; modal editing (meow, selection-first; qwerty layout)
 (use-package meow
@@ -182,7 +193,7 @@
    '("t" . meow-till)
    '("u" . meow-undo)
    '("U" . undo-redo)
-   '("v" . meow-visit)
+   '("/" . meow-visit)
    '("w" . meow-mark-word)
    '("W" . meow-mark-symbol)
    '("x" . meow-line)

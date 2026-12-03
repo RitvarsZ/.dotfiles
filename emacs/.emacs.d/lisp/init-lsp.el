@@ -103,6 +103,8 @@
    (yaml-ts-mode . lsp-deferred)
    (lsp-mode . lsp-enable-which-key-integration))
   :config
+  ;; Emacs 31 flymake disables backends in buffers outside `trusted-content'; this one only relays server diagnostics
+  (put 'lsp-diagnostics--flymake-backend 'flymake-always-safe t)
   ;; don't file-watch composer deps (still indexed, they just aren't watched)
   (add-to-list 'lsp-file-watch-ignored-directories "[/\\\\]vendor\\'")
   ;; formatter tabSize comes from this alist by exact major-mode, else standard-indent (4)

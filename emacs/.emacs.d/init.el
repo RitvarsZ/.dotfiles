@@ -242,6 +242,41 @@
 (use-package consult
   :ensure t)
 
+;; projects: switching lands on the last used buffer, or a shell if nothing is open
+(defun my/project-resume ()
+  "Switch to the current project's last used buffer, preferring files.
+Open a ghostel shell in the project root if the project has no buffers open.
+The buffer takes over the frame, closing other splits."
+  (interactive)
+  (let* ((project (project-current t))
+         (buffers (seq-filter
+                   (lambda (buf)
+                     (and (not (string-prefix-p " " (buffer-name buf)))
+                          ;; nil if never shown in a window, e.g. background logs
+                          (buffer-local-value 'buffer-display-time buf)))
+                   ;; most recently used first
+                   (project-buffers project)))
+         (buffer (or (seq-find #'buffer-file-name buffers)
+                     (car buffers))))
+    ;; drop the old project's splits; side windows (dirvish, claude) survive if
+    ;; marked no-delete-other-windows.  They can't fill the frame, so step out first
+    (when (window-parameter nil 'window-side)
+      (select-window (seq-find (lambda (win) (not (window-parameter win 'window-side)))
+                               (window-list))))
+    (delete-other-windows)
+    (if buffer
+        (switch-to-buffer buffer)
+      ;; from a temp buffer: called in another project's shell, ghostel-project
+      ;; mistakes that shell for one of this project's and stays on it
+      (with-temp-buffer
+        (setq default-directory (project-root project))
+        (ghostel-project)))))
+
+(use-package project
+  :ensure nil
+  :custom
+  (project-switch-commands #'my/project-resume))
+
 ;; git
 (use-package magit
   :ensure t

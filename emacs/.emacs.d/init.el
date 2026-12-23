@@ -19,6 +19,15 @@
 ;; extra config modules live in ~/.emacs.d/lisp/
 (add-to-list 'load-path (locate-user-emacs-file "lisp"))
 
+;; node from `n' or mise, whichever this machine has; the shell profile sets these
+;; up, but a desktop-launched Emacs never reads it and would miss them (or fall
+;; back to an old system node) and break language servers.  Last one wins.
+(dolist (dir '("~/.n/bin" "~/.local/share/mise/shims"))
+  (let ((dir (expand-file-name dir)))
+    (when (file-directory-p dir)
+      (add-to-list 'exec-path dir)
+      (setenv "PATH" (concat dir path-separator (getenv "PATH"))))))
+
 ;; font: size scales with the monitor's pixel height
 (defvar my/font-family "JetBrainsMono Nerd Font")
 (defvar my/font-size-at-1440p 24)
@@ -105,6 +114,7 @@
   (meow-motion-overwrite-define-key
    '("j" . meow-next)
    '("k" . meow-prev)
+   '("\\" . dirvish-side)
    '("<escape>" . ignore))
   ;; leader: SPC <key> runs C-c <key>
   (meow-leader-define-key
@@ -202,6 +212,7 @@
    '("Y" . meow-sync-grab)
    '("z" . meow-pop-selection)
    '("'" . repeat)
+   '("\\" . dirvish-side)
    '("<escape>" . ignore))
   ;; terminals start in INSERT so keys go straight to the shell
   (add-to-list 'meow-mode-state-list '(ghostel-mode . insert))
@@ -243,8 +254,7 @@
   :ensure t
   :hook
   ((magit-pre-refresh  . diff-hl-magit-pre-refresh)
-   (magit-post-refresh . diff-hl-magit-post-refresh)
-   (dired-mode         . diff-hl-dired-mode))
+   (magit-post-refresh . diff-hl-magit-post-refresh))
   :init
   (global-diff-hl-mode 1)
   :config
@@ -252,6 +262,24 @@
   (dolist (f '(diff-hl-insert diff-hl-change diff-hl-delete))
     (set-face-background f (face-foreground f nil t)))
   (diff-hl-flydiff-mode 1))
+
+;; file sidebar (neo-tree-like); \ opens, focuses or closes it
+(use-package dirvish
+  :ensure t
+  :pin melpa ; stable 2.3.0 breaks yanking on Emacs 31
+  :custom
+  (dired-listing-switches
+   "-l --almost-all --human-readable --group-directories-first --no-group")
+  (dirvish-attributes '(vc-state subtree-state nerd-icons collapse file-size))
+  (dirvish-side-attributes '(vc-state subtree-state nerd-icons collapse))
+  :init
+  (dirvish-override-dired-mode 1)
+  :config
+  (dirvish-side-follow-mode 1)
+  :hook
+  (dired-mode . (lambda () (display-line-numbers-mode 0)))
+  :bind (:map dirvish-mode-map
+         ("TAB" . dirvish-subtree-toggle)))
 
 ;; keymaps
 (keymap-global-set "C-/" #'comment-line)

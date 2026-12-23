@@ -71,6 +71,12 @@
 (editorconfig-mode 1)
 (setq-default indent-tabs-mode nil)
 
+;; autoclose braces, brackets and quotes in code buffers
+;; always type over an existing closer; the default inserts another one when the
+;; buffer has an unmatched opener somewhere before it
+(setq electric-pair-skip-self t)
+(add-hook 'prog-mode-hook #'electric-pair-local-mode)
+
 ;; move backups and auto saves out of sight
 (setq backup-directory-alist `(("." . ,(locate-user-emacs-file "backups")))
       backup-by-copying t)
